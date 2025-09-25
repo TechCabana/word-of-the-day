@@ -1,10 +1,10 @@
-# Daily Word of the Day SMS - Complete Setup Guide
+# Daily Word of the Day SMS
 
 This was a project where I just wanted to get the word-of-the-day and have that sent to my phone! The following guide shows how you can set this up on your local machine to run and schedule. 
 
-Note: This project makes use of a free API using Wordnik.com to get the 'word of the day'. In addition uses the service like Twilio to send and program SMS messages. 
+This project makes use of a free API using Wordnik.com to get the 'word of the day'. 
 
-It's worth noting that Twilio is a paid service with a free trail/pricing tier. 
+In addition uses the service like Twilio to send and program SMS messages. It's worth noting that Twilio is a paid service with a free trail/pricing tier. 
 
 This guide covers two deployment options: running directly in VS Code for development/testing, or setting up automated daily delivery using Windows Task Scheduler.
 
