@@ -1,266 +1,254 @@
-# Daily Word of the Day SMS
+<div align="center">
 
-This was a project where I just wanted to get the word-of-the-day and have that sent to my phone! The following guide shows how you can set this up on your local machine to run and schedule. 
+# Word of the Day SMS
 
-This project makes use of a free API using Wordnik.com to get the 'word of the day'. 
+**A personal script that texts you a new word every day**
 
-In addition uses the service like Twilio to send and program SMS messages. It's worth noting that Twilio is a paid service with a free trail/pricing tier. 
+[![License](https://img.shields.io/github/license/TechCabana/word-of-the-day?style=flat&color=blue)](LICENSE)
+[![Language](https://img.shields.io/github/languages/top/TechCabana/word-of-the-day?style=flat)](https://github.com/TechCabana/word-of-the-day)
+[![Status](https://img.shields.io/badge/status-maintenance-D29922?style=flat)](#)
+[![Last commit](https://img.shields.io/github/last-commit/TechCabana/word-of-the-day?style=flat)](https://github.com/TechCabana/word-of-the-day/commits/main)
 
-This guide covers two deployment options: running directly in VS Code for development/testing, or setting up automated daily delivery using Windows Task Scheduler.
+[Installation](#installation) ·
+[Architecture](#architecture)
 
-## 📋 Prerequisites
+</div>
 
-Before you begin, you'll need:
+---
 
-- **Windows PC**
-- **Python 3.6+** installed on your computer
-- **Visual Studio Code** (for development option)
-- **Active internet connection**
-- **Mobile phone** capable of receiving SMS
-- **Credit card** (for Twilio account - minimal charges apply)
+> **TL;DR** Word of the Day SMS pulls a word from the Wordnik API and texts it to one phone via Twilio, run by hand or on a daily Windows Task Scheduler trigger.
 
-## 🔧 Step 1: Install Python and Dependencies
+## Overview
 
-### Install Python
-1. Download Python from [python.org](https://www.python.org/downloads/)
-2. During installation, **check "Add Python to PATH"**
-3. Verify installation by opening Command Prompt and typing:
-   ```cmd
-   python --version
-   ```
+| | |
+| --- | --- |
+| **Status** | Maintenance: finished, fixes only |
+| **Stack** | Python, Wordnik API, Twilio API |
+| **Hosting** | None. Runs locally, scheduled by Windows Task Scheduler |
+| **License** | MIT |
 
-### Install Required Libraries
-Open Command Prompt and run:
+### Goal
+
+Get the daily "word of the day" onto a phone as a text message without opening an app for it. The script fetches the word, its definition, and an example sentence from Wordnik, formats them into one SMS, and sends it through Twilio. "Finished" means it runs unattended, once a day, on a single Windows machine.
+
+### Scope
+
+| In scope | Not in scope |
+| --- | --- |
+| Fetching the word of the day from Wordnik | A UI or web dashboard |
+| Formatting and sending one SMS via Twilio | Multiple recipients or a subscriber list |
+| Logging each run to a local file | Cross-platform scheduling (cron, launchd) |
+| Manual runs and Windows Task Scheduler automation | Retry/backoff beyond the single Twilio attempt |
+
+---
+
+## Installation
+
+Written for a fresh clone on Windows, since that is the only platform this has been set up on.
+
+### Prerequisites
+
+| Requirement | Version | Notes |
+| --- | --- | --- |
+| Windows | any recent version | Task Scheduler automation assumes Windows |
+| Python | 3.6+ | [python.org](https://www.python.org/downloads/), check "Add Python to PATH" during install |
+| Wordnik account | free tier | For the word-of-the-day API key |
+| Twilio account | free trial or paid | Free trial covers this use case; a paid number removes the trial's send limits |
+
+### 1. Clone
+
+```bash
+git clone https://github.com/TechCabana/word-of-the-day.git
+cd word-of-the-day
+```
+
+### 2. Install
+
 ```cmd
 pip install requests twilio
 ```
 
-## 🔑 Step 2: Get Your API Keys
+There is no `requirements.txt` in the repo; these are the only two third-party packages the script imports.
 
-### Wordnik API Key (Free)
-1. Visit [Wordnik.com](https://www.wordnik.com/)
-2. Click **"Sign Up"** and create a free account
-3. Go to **"API"** section in your account dashboard
-4. Click **"Request API Key"**
-5. Fill out the form (purpose: "Personal word learning app")
-6. Copy your API key once approved (usually instant)
+### 3. Run
 
-### Twilio Account Setup
-1. Visit [Twilio.com](https://www.twilio.com/)
-2. Click **"Try Twilio Free"** and sign up
-3. Verify your email and phone number
-4. In the Twilio Console, note down:
-   - **Account SID** (starts with "AC")
-   - **Auth Token** (click the eye icon to reveal)
-5. Get a phone number:
-   - Go to **Phone Numbers → Manage → Buy a number**
-   - Choose a number from any/your country
-
-## 📁 Step 3: Download and Configure the Script
-
-### Download and Configure
-1. Create a folder for your project (e.g., `C:\WordOfTheDay\` or `word-of-day-sms\`)
-2. Download the Python script (`word_of_day.py`) to this folder
-3. Open the script in your preferred text editor (Notepad, VS Code, etc.)
-
-### Configure Your Credentials in the Script
-Replace the following placeholder values directly in `word_of_day.py`:
-
-```python
-# --- Configuration (Replace with your actual values) ---
-WORDNIK_API_KEY = "your_wordnik_api_key_here"
-TWILIO_ACCOUNT_SID = "your_twilio_account_sid_here"  
-TWILIO_AUTH_TOKEN = "your_twilio_auth_token_here"
-TWILIO_PHONE_NUMBER = "+XXXXXXXXX"  # Your Twilio number
-MY_PHONE_NUMBER = "+XXXXXXXXX"      # Your personal phone number
+```cmd
+python WordOfTheDay.py
 ```
 
-**Important Notes:**
-- Include country codes in phone numbers (e.g., `+1` for US/Canada)
-- Keep quotes around the values
-- Save the file after making changes
+### 4. Verify
+
+There is no automated test suite (see [Testing](#testing)). Verification means running the script once and confirming two things: an SMS arrives on the configured phone within a few seconds, and `word_of_day.log` gets a new line ending in `Message sent successfully! SID: ...`. To check the fetch and formatting without spending a Twilio send, comment out the `send_sms(final_message)` call and add a `print(final_message)` in its place.
+
+### 5. Configure
+
+The script reads its credentials with `os.getenv(...)`, each with an obviously fake fallback value. There is no `.env` file support: no `python-dotenv` import exists in `WordOfTheDay.py`, so a value only reaches the script if it is set as a real OS environment variable, or the fallback constant at the top of the file is edited directly. Editing the file is what the script's own defaults are written for, but it means the credential ends up in a file that `git` can see, so keep this repo private if you go that route.
+
+| Variable | Required | Where to get it | Purpose |
+| --- | --- | --- | --- |
+| `WORDNIK_API_KEY` | yes | Wordnik account, API section, Request API Key | Authenticates the word-of-the-day lookup |
+| `TWILIO_ACCOUNT_SID` | yes | Twilio Console (starts with `AC`) | Identifies the Twilio account |
+| `TWILIO_AUTH_TOKEN` | yes | Twilio Console (click the eye icon to reveal) | Authenticates Twilio API calls |
+| `TWILIO_PHONE_NUMBER` | yes | Twilio Console, Phone Numbers, Manage, Buy a number | The number Twilio sends from |
+| `MY_PHONE_NUMBER` | yes | Your own mobile number, with country code (e.g. `+1...`) | The number that receives the text |
+
+`WordOfTheDay.py` refuses to run against the placeholder values: `main()` checks the API key and Account SID against their defaults and exits with an error message instead of sending a broken request.
+
+### Everyday use
+
+| Task | Command |
+| --- | --- |
+| Send today's word right now | `python WordOfTheDay.py` |
+| Check whether the last scheduled run worked | Open `word_of_day.log`, or check Task Scheduler's "Last Run Result" (`0x0` is success) |
+| Change the daily send time | Task Scheduler, find the task, Properties, Triggers, edit the time |
+| Re-run a missed day by hand | Task Scheduler, right-click the task, Run |
+
+### Automating with Windows Task Scheduler
+
+For daily delivery without opening VS Code:
+
+1. Open Task Scheduler (`Win + R`, type `taskschd.msc`).
+2. **Create Basic Task**, name it (e.g. `Daily Word SMS`), then **Next**.
+3. Trigger: **Daily**, choose a time, then **Next**.
+4. Action: **Start a program**. Program/script: `python`. Arguments: `WordOfTheDay.py`. Start in: the full path to this repo's folder. Then **Next**, **Finish**.
+
+### If it does not work
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Script prints "Please configure your Wordnik API key" | `WORDNIK_API_KEY` unset or still the placeholder | Set the environment variable or edit the constant, then re-run |
+| Script prints "Please configure your Twilio credentials" | `TWILIO_ACCOUNT_SID` unset or still the placeholder | Same as above, for the Twilio values |
+| No SMS, no obvious error | Wordnik or Twilio request failed | Check `word_of_day.log`. Both API calls log their own errors with a timestamp |
+| Task Scheduler task shows a non-zero "Last Run Result" | Wrong working directory, or `python` not on the system PATH used by Task Scheduler | Confirm "Start in" points at the repo folder, and that `python --version` works from a fresh Command Prompt |
 
 ---
 
-# 🎯 Deployment Option 1: VS Code Development Setup
+## Architecture
 
-Perfect for testing, development, and manual runs.
+### Tools and technologies
 
-## Install VS Code and Extensions
+![Python](https://img.shields.io/badge/Python-3.6%2B-3776AB?style=flat&logo=python&logoColor=white)
 
-### Install VS Code
-1. Download from [code.visualstudio.com](https://code.visualstudio.com/)
-2. Install with default settings
+| Layer | Choice | Why this one |
+| --- | --- | --- |
+| Language | Python | Small script, no build step, easy to schedule on Windows |
+| Data source | [Wordnik API](https://www.wordnik.com/) | Free tier, has a dedicated word-of-the-day endpoint |
+| Delivery | [Twilio](https://www.twilio.com/) | Established SMS API with a free trial tier |
+| Scheduling | Windows Task Scheduler | Native to the only OS this has been run on; no extra dependency |
+| Logging | Python's `logging` module, to `word_of_day.log` | Stdlib, no setup, enough for a single daily job |
 
-### Install Python Extension
-1. Open VS Code
-2. Press `Ctrl+Shift+X` to open Extensions
-3. Search for "Python" by Microsoft and install
-4. Also install "Python Debugger" extension
+### How the pieces fit
 
-## Set Up Your Project in VS Code
+```mermaid
+flowchart LR
+    T[Task Scheduler] -->|daily trigger| S[WordOfTheDay.py]
+    S -->|GET word of the day| W[Wordnik API]
+    W -->|word, definition, example| S
+    S -->|send SMS| X[Twilio API]
+    X -->|deliver| P[Phone]
+    S -->|write| L[word_of_day.log]
+```
 
-### Open Project Folder
-1. Open VS Code
-2. Go to **File → Open Folder** and select your project folder
-3. Your folder structure should look like:
-   ```
-   word-of-day-sms/
-   ├── word_of_day.py
-   └── (log files will be created here)
-   ```
+<!-- ASCII fallback:
+```
+Task Scheduler --> WordOfTheDay.py --> Wordnik API (word/definition/example)
+                         |
+                         |--> Twilio API --> Phone (SMS)
+                         `--> word_of_day.log
+```
+-->
 
-### Select Python Interpreter
-1. Press `Ctrl+Shift+P` to open Command Palette
-2. Type "Python: Select Interpreter"
-3. Choose your Python installation
+### End to end walk-through
 
-### Create Virtual Environment (Recommended)
-1. Open VS Code terminal: **Terminal → New Terminal** or `Ctrl+``
-2. Create virtual environment:
-   ```bash
-   python -m venv venv
-   ```
-3. Activate virtual environment:
-   ```bash
-   venv\Scripts\activate
-   ```
-4. You should see `(venv)` in your terminal prompt
-5. Install dependencies:
-   ```bash
-   pip install requests twilio
-   ```
+1. Windows Task Scheduler starts `python WordOfTheDay.py` at the configured daily time (or a person runs it by hand).
+2. `get_word_of_the_day()` calls the Wordnik `wordOfTheDay` endpoint and pulls out the word, the first definition, and the first example sentence (falling back to the API's `note` field if no example is present).
+3. `main()` strips stray `<i>`/`<b>` HTML tags from the definition and example, builds the SMS text, and truncates the example if the full message would exceed 1500 characters.
+4. `send_sms()` hands the message to the Twilio client, which delivers it to `MY_PHONE_NUMBER`.
+5. Every step logs a timestamped line to `word_of_day.log`, including a failure at either API, so a missed day is diagnosable without re-running anything.
 
-## Test and Run in VS Code
+<details>
+<summary><b>Why this approach, and what was rejected</b></summary>
 
-### Method 1: Run Button
-1. Open `word_of_day.py` in VS Code
-2. Make sure virtual environment is activated
-3. Click the **▶️ Run Python File** button in the top-right corner
-4. Check the terminal output and your phone for the SMS
+| Decision | Alternative considered | Why the choice was made |
+| --- | --- | --- |
+| Windows Task Scheduler for scheduling | `cron` / a hosted scheduler | The only machine this runs on is Windows; Task Scheduler needs no extra install or hosting cost |
+| Wordnik for the word source | A hand-maintained word list | Wordnik already curates a daily word with a definition and example, which is the whole point of the script |
+| Twilio for delivery | Email, a push notification | SMS reaches a phone with no app to check; Twilio's free trial was enough to prove the idea out |
+| Env vars with hardcoded placeholder fallbacks, no config file | A `.env` file with `python-dotenv`, or a YAML/JSON config | Keeps the dependency list at two packages; the placeholder fallbacks double as a built-in "did you forget to configure this" check |
 
-### Method 2: Terminal Command
-1. In VS Code terminal (with venv activated):
-   ```bash
-   python word_of_day.py
-   ```
+</details>
 
-### Method 3: Debug Mode
-1. Set breakpoints by clicking left of line numbers
-2. Press `F5` to start debugging
-3. Use `F10` (step over), `F11` (step into) to debug through code
+<details>
+<summary><b>Data model</b></summary>
 
-### VS Code Development Tips
-- **View logs**: The script creates `word_of_day.log` in your project folder
-- **Quick test**: Comment out `send_sms(final_message)` and add `print(final_message)` to test without sending SMS
-- **Terminal shortcuts**: 
-  - `Ctrl+`` ` - Toggle terminal
-  - `Ctrl+C` - Stop running script
+The script doesn't persist anything. It consumes one Wordnik API response per run and discards it after building the SMS. The fields it actually reads:
+
+```json
+{
+  "word": "serendipity",
+  "definitions": [{ "text": "The occurrence of events by chance in a happy way." }],
+  "examples": [{ "text": "The serendipity of meeting her old friend at the airport made her day brighter." }],
+  "note": null
+}
+```
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `word` | string | Used as-is, uppercased for the SMS |
+| `definitions[0].text` | string | Only the first definition is used |
+| `examples[0].text` | string | Falls back to `note` if `examples` is empty; falls back to a fixed string if both are empty |
+
+</details>
+
+<details>
+<summary><b>Project structure</b></summary>
+
+```
+word-of-the-day/
+├── WordOfTheDay.py      the entire application: fetch, format, send, log
+├── LICENSE              MIT license text
+└── README.md            this file
+```
+
+`word_of_day.log` is created by the script on first run and is not committed.
+
+</details>
 
 ---
 
-# 🕐 Deployment Option 2: Windows Task Scheduler Automation
+## Testing
 
-Perfect for daily automated delivery.
+There is no automated test suite: nothing under a `tests/` directory, no `pytest`/`unittest` invocation, and no CI workflow to run one.
 
-## Test the Script First
+**TODO(owner):** if test coverage is wanted here, the natural seam is `get_word_of_the_day()`'s parsing logic (definition/example extraction, HTML-tag stripping, the 1500-character truncation), which can be tested with a mocked Wordnik response without touching the real API or sending a real text.
 
-### Manual Test Run
-1. Open Command Prompt
-2. Navigate to your script folder:
-   ```cmd
-   cd C:\WordOfTheDay\
-   ```
-3. Run the script:
-   ```cmd
-   python word_of_day.py
-   ```
-4. You should see a success message and receive an SMS within a few seconds
-
-## Set Up Daily Automation with Task Scheduler
-
-### Using Task Scheduler
-
-1. **Open Task Scheduler**
-   - Press `Win + R`, type `taskschd.msc`, press Enter
-   - Or search "Task Scheduler" in the Start menu
-
-2. **Create Basic Task**
-   - Click **"Create Basic Task..."** in the right panel
-   - Name: `Daily Word SMS`
-   - Description: `Send daily word of the day via SMS`
-   - Click **Next**
-
-3. **Set Trigger**
-   - Select **"Daily"**
-   - Choose your preferred time (e.g., 8:00 AM)
-   - Click **Next**
-
-4. **Set Action**
-   - Select **"Start a program"**
-   - **Program/script**: `python`
-   - **Arguments**: `word_of_day.py`
-   - **Start in**: `C:\WordOfTheDay\` (your script folder path)
-   - Click **Next**, then **Finish**
-
-### Change Delivery Time (Task Scheduler)
-
-1. Open Task Scheduler
-2. Find your "Daily Word SMS" task
-3. Right-click → Properties
-4. Go to "Triggers" tab
-5. Edit the daily trigger time
-
-
-## Monitor Your Automated Setup
-
-### Check Task Scheduler
-1. Open Task Scheduler
-2. Find your "Daily Word SMS" task
-3. Check the **"Last Run Result"** (should be 0x0 for success)
-4. View **"History"** tab for detailed execution logs
-
-### Check Script Logs
-- The script creates `word_of_day.log` in your script folder
-- Check this file if messages stop coming or for troubleshooting
-- Log entries show timestamps and success/error messages
-
-### Verify Daily Operation
-- You should receive an SMS at your scheduled time each day
-- If you miss a day, check the Task Scheduler history and log file
-- Test the task manually by right-clicking it and selecting "Run"
+The manual check that exists today is covered in [Verify](#4-verify) above: run the script once and confirm the SMS and the log line both appear.
 
 ---
 
-# 🔧 Customization and Maintenance
+## Contributing & Licence
 
-## Customize Your Messages
+### Contributing
 
-Edit the message formatting section in `word_of_day.py`:
-```python
-final_message = (
-    f"📚 Word of the Day: {word.capitalize()}\n\n"
-    f"Meaning: {definition}\n\n"
-    f"Example: \"{example}\""
-)
-```
+Issues and pull requests are welcome. Open an issue before starting anything
+large, so the approach can be agreed first. Commits follow
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), and work
+lands on `main` through a pull request.
 
-You can:
-- Change the emoji or remove it
-- Modify the text format
-- Add additional information
-- Shorten the message for SMS limits
+### Licence
 
+Released under the MIT licence. The full text is in [LICENSE](LICENSE),
+and it covers the code in this repository only.
+
+### Credits and third-party terms
+
+- Word data comes from the [Wordnik API](https://www.wordnik.com/). A free-tier account and API key are required, and use is subject to Wordnik's own terms.
+- SMS delivery uses the [Twilio API](https://www.twilio.com/). A Twilio account and phone number are required, and use is subject to Twilio's own terms and pricing.
 
 ---
 
-# 🎉 Example SMS Message
+<div align="center">
 
-Once set up, you'll receive a daily SMS like this:
-```
-📚 Word of the Day: SERENDIPITY
+<sub>Built and maintained by <a href="https://github.com/TechCabana">TechCabana</a></sub>
 
-Meaning: The occurrence of events by chance in a happy way.
-
-Example: "The serendipity of meeting her old friend at the airport made her day brighter."
-```
+</div>
