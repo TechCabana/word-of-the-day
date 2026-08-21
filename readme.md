@@ -9,8 +9,11 @@
 [![Status](https://img.shields.io/badge/status-maintenance-D29922?style=flat)](#)
 [![Last commit](https://img.shields.io/github/last-commit/TechCabana/word-of-the-day?style=flat)](https://github.com/TechCabana/word-of-the-day/commits/main)
 
+[Overview](#overview) ·
 [Installation](#installation) ·
-[Architecture](#architecture)
+[Architecture](#architecture) ·
+[Testing](#testing) ·
+[Contributing & Licence](#contributing--licence)
 
 </div>
 
@@ -143,7 +146,7 @@ For daily delivery without opening VS Code:
 flowchart LR
     T[Task Scheduler] -->|daily trigger| S[WordOfTheDay.py]
     S -->|GET word of the day| W[Wordnik API]
-    W -->|word, definition, example| S
+    W -->|"word, definition, example"| S
     S -->|send SMS| X[Twilio API]
     X -->|deliver| P[Phone]
     S -->|write| L[word_of_day.log]
