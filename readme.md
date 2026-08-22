@@ -223,8 +223,6 @@ word-of-the-day/
 
 There is no automated test suite: nothing under a `tests/` directory, no `pytest`/`unittest` invocation, and no CI workflow to run one.
 
-**TODO(owner):** if test coverage is wanted here, the natural seam is `get_word_of_the_day()`'s parsing logic (definition/example extraction, HTML-tag stripping, the 1500-character truncation), which can be tested with a mocked Wordnik response without touching the real API or sending a real text.
-
 The manual check that exists today is covered in [Verify](#4-verify) above: run the script once and confirm the SMS and the log line both appear.
 
 ---
