@@ -154,10 +154,10 @@ flowchart LR
 
 <!-- ASCII fallback:
 ```
-Task Scheduler --> WordOfTheDay.py --> Wordnik API (word/definition/example)
-                         |
-                         |--> Twilio API --> Phone (SMS)
-                         `--> word_of_day.log
+Task Scheduler ──> WordOfTheDay.py ──> Wordnik API (word/definition/example)
+                         │
+                         ├──> Twilio API ──> Phone (SMS)
+                         `──> word_of_day.log
 ```
 -->
 
